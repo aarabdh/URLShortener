@@ -18,6 +18,10 @@ public class URLService {
 
     @Transactional
     public String saveAndReturnShortCode(String originalURL) {
+        String existingShortCode = getShortCodeIfAlreadyExists(originalURL);
+        if (existingShortCode != null) {
+            return existingShortCode;
+        }
         URL urlToBeSavedAgain = saveWithoutShortCode(originalURL);
         if (urlToBeSavedAgain == null) {
             throw new RuntimeException("Problem with generating ");
@@ -25,6 +29,16 @@ public class URLService {
         String shortCode = createShortCode(urlToBeSavedAgain.getId());
         urlToBeSavedAgain.setShortCode(shortCode);
         return updateShortCode(urlToBeSavedAgain);
+    }
+
+    public String getOriginalUrlFromShortCode(String shortCode) {
+        Optional<URL> response = URLDao.findByShortCode(shortCode);
+        if (response.isPresent()) {
+            registerClickOnURL(response.get());
+            return response.get().getOriginalUrl();
+        } else {
+            return null;
+        }
     }
 
     private static String createShortCode(Long id) {
@@ -44,6 +58,11 @@ public class URLService {
         }
     }
 
+    private String getShortCodeIfAlreadyExists(String originalURL) {
+        Optional<URL> response = URLDao.findByOriginalUrl(originalURL);
+        return response.map(URL::getShortCode).orElse(null);
+    }
+
     private String updateShortCode(URL url) {
         try {
             return URLDao.saveAndFlush(url).getShortCode();
@@ -54,15 +73,5 @@ public class URLService {
 
     private void registerClickOnURL(URL url) {
         URLDao.incrementClickCount(url.getId());
-    }
-
-    public String getOriginalUrlFromShortCode(String shortCode) {
-        Optional<URL> response = URLDao.findByShortCode(shortCode);
-        if (response.isPresent()) {
-            registerClickOnURL(response.get());
-            return response.get().getOriginalUrl();
-        } else {
-            return null;
-        }
     }
 }

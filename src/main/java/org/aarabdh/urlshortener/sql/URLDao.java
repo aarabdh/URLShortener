@@ -12,6 +12,8 @@ import java.util.Optional;
 public interface URLDao extends JpaRepository<URL, Long> {
     Optional<URL> findByShortCode(String shortCode);
 
+    Optional<URL> findByOriginalUrl(String originalUrl);
+
     @Modifying
     @Transactional
     @Query("UPDATE URL u SET u.clickCount = u.clickCount + 1 WHERE u.id = :id")
